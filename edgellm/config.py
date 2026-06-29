@@ -28,8 +28,12 @@ TOTAL_UNIFIED_MEMORY_GB = _f("EDGE_TOTAL_RAM_GB", 18.0)
 # Never let resident model weights + KV cache claim more than this. The gap to 18GB is
 # headroom for the OS, the Python heap, NumPy buffers, and whatever else you're running.
 SAFE_MODEL_BUDGET_GB = _f("EDGE_MODEL_BUDGET_GB", 12.0)
-# Hard floor we keep free at all times; if a load would dip below it, we ABORT (no swap death).
-OS_RESERVE_GB = _f("EDGE_OS_RESERVE_GB", 4.0)
+# Hard floor we keep free at all times; if a load would dip below it, we ABORT (no swap
+# death). 2.5GB is a realistic macOS headroom floor: low enough that the tiny embedder /
+# reranker (~0.3–0.5GB) still load on a busy machine, high enough that a multi-GB LLM load
+# is correctly refused when RAM is tight (the actual OOM risk). Raise it if you want a
+# bigger safety margin; lower only if you know what you're doing.
+OS_RESERVE_GB = _f("EDGE_OS_RESERVE_GB", 2.5)
 
 # The single most important OOM lever: KV-cache memory grows linearly with context length,
 # so we cap the LLM's context window HARD. 8k tokens is plenty once the reranker has
