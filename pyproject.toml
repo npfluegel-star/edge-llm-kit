@@ -1,0 +1,40 @@
+[project]
+name = "edge-llm-kit"
+version = "0.1.0"
+description = "Memory-ceiling-aware local RAG + LoRA framework for an 18GB M3 Pro Mac"
+requires-python = ">=3.10"
+# CORE deps only — deliberately tiny so the framework + tests run without the heavy
+# ML stack. Everything that costs real RAM is an optional extra, lazy-imported.
+dependencies = [
+    "numpy>=1.26",
+    "psutil>=5.9",   # real-time available-RAM checks (the OOM tripwire)
+]
+
+[project.optional-dependencies]
+# The in-process vector-RAG stack. sentence-transformers pulls torch (heavy on disk,
+# light at runtime for these small models); mlx-lm is the LLM backend (Apple Silicon).
+rag = [
+    "sentence-transformers>=3.0",   # bge-small embedder + bge-reranker cross-encoder
+    "mlx>=0.18",
+    "mlx-lm>=0.18",
+]
+# Local QLoRA fine-tuning (Apple MLX). Same mlx-lm; split out so RAG-only installs stay lean.
+finetune = [
+    "mlx>=0.18",
+    "mlx-lm>=0.18",
+]
+# Optional faster ANN backend; the framework defaults to the pure-numpy store without it.
+faiss = ["faiss-cpu>=1.8"]
+dev = ["pytest>=8.0"]
+
+[project.scripts]
+edge-ingest = "scripts.ingest:main"
+edge-query = "scripts.query:main"
+edge-finetune = "scripts.finetune:main"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["edgellm", "scripts"]

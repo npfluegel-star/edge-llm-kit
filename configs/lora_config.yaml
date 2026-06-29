@@ -1,0 +1,37 @@
+# mlx-lm QLoRA config — tuned to fine-tune a 7B/8B 4-bit base on an 18GB M3 Pro WITHOUT OOM.
+# Consumed by:  mlx_lm.lora --config configs/lora_config.yaml
+# Every value below is a deliberate memory guardrail; comments explain the bottleneck each one guards.
+
+# 4-bit quantized base = QLoRA. ¼ the weight memory of fp16 — the single biggest saving.
+# (Override on the CLI / via edgellm.finetune.train with any *-4bit MLX model.)
+model: "mlx-community/Qwen2.5-7B-Instruct-4bit"
+
+train: true
+data: "data"                  # dir with train.jsonl / valid.jsonl / test.jsonl (see finetune/data.py)
+adapter_path: "adapters"      # LoRA adapter output (a few MB, not a full model)
+
+fine_tune_type: lora          # LoRA only — we never train full weights (would never fit)
+
+# ── HARD memory guardrails ───────────────────────────────────────────────────────────────
+batch_size: 1                 # GUARDRAIL: one sequence at a time. Activation memory scales with
+                              # batch_size; 1 is the floor and the safe default on 18GB.
+max_seq_length: 2048          # GUARDRAIL: caps activation + gradient memory, which grows with
+                              # sequence length. 2048 is a sane ceiling for instruction data.
+grad_checkpoint: true         # GUARDRAIL: recompute activations in the backward pass instead of
+                              # storing them — trades compute for a large activation-memory cut.
+num_layers: 8                 # Only adapt the top 8 transformer blocks. Fewer trainable layers =
+                              # fewer optimizer states resident. Raise cautiously if RAM allows.
+
+iters: 600
+learning_rate: 1.0e-5
+steps_per_report: 25
+steps_per_eval: 100
+save_every: 200
+max_seq_length_eval: 2048
+grad_accumulation_steps: 4    # Recover effective batch size (1×4=4) without the memory of batch>1.
+
+# LoRA hyperparameters — small rank keeps the adapter + its optimizer state tiny.
+lora_parameters:
+  rank: 8
+  scale: 20.0
+  dropout: 0.0

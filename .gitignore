@@ -1,0 +1,13 @@
+# venv / build
+.venv/
+*.egg-info/
+__pycache__/
+*.pyc
+
+# local data + model artifacts (never commit these)
+data/
+adapters/
+*.npz                 # saved vector stores
+configs/_run_lora.yaml  # generated per-run config
+.uv/
+uv.lock
